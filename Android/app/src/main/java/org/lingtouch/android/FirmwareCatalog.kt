@@ -33,6 +33,9 @@ internal data class CatalogFirmware(
     val supportDetail get() = when {
         // The iPhone 5 runs everything it was tried with, at a fraction of the other boards' speed.
         support == Support.EXPERIMENTAL && board == "n42ap" -> "Works on Ling Touch, but runs much slower than the other devices for now."
+        // Its own NAND/volume pipeline runs, but the engine has no n82 machine yet.
+        support == Support.EXPERIMENTAL && board == "n82ap" ->
+            "Prepares on Ling Touch, but its engine has no iPhone 3G machine yet, so it won't start."
         // The iPod touch 1G and original iPhone start, but only their basics have been tried.
         support == Support.EXPERIMENTAL && (board == "n45ap" || board == "m68ap") ->
             "Starts on Ling Touch, but fewer of its features have been checked than on the other devices."

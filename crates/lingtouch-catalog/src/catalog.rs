@@ -169,6 +169,10 @@ impl Firmware {
             Support::Experimental if self.board == "n42ap" => {
                 "Works on Ling Touch, but runs much slower than the other devices for now."
             }
+            // The iPhone 3G is prepared on the 2.0 bake; the engine has no n82 machine, so it does not start yet.
+            Support::Experimental if self.board == "n82ap" => {
+                "Prepares on Ling Touch, but its engine has no iPhone 3G machine yet, so it won't start."
+            }
             // The iPod touch 1G and original iPhone start, but only their basics have been tried.
             Support::Experimental if self.board == "n45ap" || self.board == "m68ap" => {
                 "Starts on Ling Touch, but fewer of its features have been checked than on the other devices."
@@ -439,10 +443,13 @@ mod tests {
         // The iPod touch 1G and original iPhone start on the versions the catalog marks experimental.
         assert_eq!(catalog.find("n45ap-4B1").unwrap().support(), Support::Experimental);
         assert_eq!(catalog.find("m68ap-1A543a").unwrap().support(), Support::Experimental);
-        // One list in product order: the original iPhone before the 3GS, the iPhone 5 right after the iPhone 4.
+        // The iPhone 3G prepares on the 2.0 bake (its own NAND/volume pipeline), listed as experimental.
+        assert_eq!(catalog.find("n82ap-8C148").unwrap().support(), Support::Experimental);
+        // One list in product order: the original iPhone, then the 3G, then the 3GS; the iPhone 5 after the iPhone 4.
         let at = |product: &str| devices.iter().position(|d| d.product_type == product).unwrap();
         assert_eq!(at("iPhone1,1"), at("iPod4,1") + 1);
-        assert_eq!(at("iPhone2,1"), at("iPhone1,1") + 1);
+        assert_eq!(at("iPhone1,2"), at("iPhone1,1") + 1);
+        assert_eq!(at("iPhone2,1"), at("iPhone1,2") + 1);
         assert_eq!(at("iPhone5,2"), at("iPhone3,1") + 1);
         assert_eq!(catalog.find("n42ap-14G61").unwrap().support(), Support::Experimental);
     }

@@ -83,9 +83,10 @@ pub fn decrypt(ipsw: &Ipsw, entry: &Entry, dir: &Path, rootfs: bool, log: &dyn F
         }
     };
 
-    // Components no recipe reads after this (the DFU stage, the ramdisks) are skipped without a key rather than
+    // Components no recipe reads after this (the DFU stages, the ramdisks) are skipped without a key rather than
     // failing the build: public key pages lack them for several builds. An 8900 container, or an img3 without a
-    // KBAG, needs none. AppleLogo is only the boot splash.
+    // KBAG, needs none. AppleLogo is only the boot splash; LLB too where its key is unpublished (every iPhone 3G
+    // build — the N45 board writes those devices no NOR, so its recipe needs no LLB either).
     let keyed = |p: &str| -> bool {
         if entry.key_for_path(p).is_ok() {
             return true;
@@ -104,7 +105,7 @@ pub fn decrypt(ipsw: &Ipsw, entry: &Entry, dir: &Path, rootfs: bool, log: &dyn F
             continue; // 1.0: no iBEC (no update path)
         } else {
             let p = path(c)?;
-            if ["iBSS", "iBEC", "AppleLogo"].contains(&c) && !keyed(&p) && has_kbag(&ipsw.read(&p)?)? {
+            if ["iBSS", "iBEC", "LLB", "AppleLogo"].contains(&c) && !keyed(&p) && has_kbag(&ipsw.read(&p)?)? {
                 log(&format!("warning: {}: no key for {c} ({p}); skipped", entry.id));
                 continue;
             }

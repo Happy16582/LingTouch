@@ -1,8 +1,10 @@
-//! N45Board: the iPod touch 1G (n45ap, recipe "n45") and the original iPhone (m68ap, recipe "m68") side of create,
-//! for iPhone OS 1.x. Swift's N45/N45Recipe.swift.
+//! N45Board: the iPod touch 1G (n45ap, recipe "n45") and the original iPhone (m68ap, recipe "m68") side of create, for
+//! iPhone OS 1.x, and the iPhone 3G (n82ap, recipe "n82", iPhone OS 2.0 to 4.2.1) on the same S5L8900 machinery.
+//! Swift's N45/N45Recipe.swift.
 //!
 //! Boot files: iBoot.bin (the IPSW's iBoot-204 IMG2 payload, which the machine enters at 0x18000000) and nor.bin
-//! (n45nor over the IPSW's all_flash IMG2s). The bootrom (bootrom_s5l8900) is a boot input, like the 2G's.
+//! (n45nor over the IPSW's all_flash IMG2s). The bootrom (bootrom_s5l8900) is a boot input, like the 2G's. The iPhone
+//! 3G's builds are all IMG3 and the LLB key is unpublished, so it gets iBoot.bin only: no NOR is written.
 //! Volume: the IPSW rootfs grown to the recipe, then the 1.x bake of devos50's qemu-ios-generate-nand changes:
 //! fstab rw with no /private/var line (one partition), the kernelcache (the IPSW's 8900 container, which the
 //! machine's 8900 engine decrypts) where iBoot loads it, the LaunchDaemons changes.md keeps (and 1.1.3+'s lockbot),
@@ -258,6 +260,10 @@ pub struct N45Board {
     model: &'static str,
     bytes: u64,
     iphone: bool,
+    /// The iPhone 3G: IMG3 firmware from 2.0 on.
+    n82: bool,
+    /// The entry's major iOS version (1 for 1.x, 2-4 for the iPhone 3G).
+    major: i64,
     ident: Option<UnitIdentity>,
     volume: Option<PathBuf>,
     kc_path: String,
@@ -269,12 +275,17 @@ pub struct N45Board {
 impl N45Board {
     pub fn new(o: &Options) -> Result<N45Board> {
         let e = &o.entry;
-        let iphone = e.board == "m68ap";
+        let iphone = matches!(e.board.as_str(), "m68ap" | "n82ap");
+        let n82 = e.board == "n82ap";
         let name = e.recipe.as_ref().map(|r| r.name.as_str()).unwrap_or("n45");
         let storage = e.recipe.as_ref().map(|r| r.storage.as_str()).unwrap_or("none");
-        let model = match (iphone, storage) {
-            (false, "8g") => "MA623",
-            (true, "4g") => "MA501",
+        // The model the identity (and the activation record) carries: the iPod touch 1G MA623, the original iPhone
+        // MA501, the iPhone 3G MB046 (8 GB) and MB048 (16 GB).
+        let model = match (e.board.as_str(), storage) {
+            ("n45ap", "8g") => "MA623",
+            ("m68ap", "4g") => "MA501",
+            ("n82ap", "8g") => "MB046",
+            ("n82ap", "16g") => "MB048",
             _ => return Err(crate::unsupported!("{}: no {name} recipe for storage {storage}", e.id)),
         };
         let recipe = e.recipe.clone().ok_or_else(|| filled("the recipe"))?;
@@ -283,6 +294,8 @@ impl N45Board {
             recipe,
             model,
             iphone,
+            n82,
+            major: e.major().max(1),
             ident: None,
             volume: None,
             kc_path: String::new(),
@@ -346,7 +359,13 @@ impl Board for N45Board {
         "armv6"
     }
     fn seed_prefix(&self) -> String {
-        if self.iphone { "iphone2g" } else { "ipod1g" }.into()
+        if self.n82 {
+            "iphone3g".into()
+        } else if self.iphone {
+            "iphone2g".into()
+        } else {
+            "ipod1g".into()
+        }
     }
     fn boot_step(&self) -> String {
         "Writing the identity, NOR and boot files".into()
@@ -364,13 +383,15 @@ impl Board for N45Board {
         false
     }
     fn shipped(&self) -> Vec<String> {
-        vec!["nor.bin".into(), "iBoot.bin".into()]
+        // 2.0+ gets no NOR (its all_flash is IMG3 and the LLB key is unpublished): iBoot.bin alone.
+        if self.major < 2 { vec!["nor.bin".into(), "iBoot.bin".into()] } else { vec!["iBoot.bin".into()] }
     }
 
     fn check(&mut self, c: &mut Context) -> Result<()> {
-        // 2.0 and later boot an IMG3 chain that qemu-ios's ipod_touch_1g doesn't model: refused before the IPSW is
-        // hashed, instead of at n45nor's IMG2 read.
-        if c.e().major().max(1) >= 2 {
+        // The iPod touch 1G and original iPhone: 2.0 and later boot an IMG3 chain that qemu-ios's ipod_touch_1g does
+        // not model, refused before the IPSW is hashed, instead of at n45nor's IMG2 read. The iPhone 3G's every build
+        // is IMG3, and it is the board that runs the 2.0 steps.
+        if self.major >= 2 && !self.n82 {
             return Err(Error {
                 code: Code::Unsupported,
                 message: format!("{}: this machine boots iPhone OS 1.x only ({} is an IMG3 firmware)", c.e().id, c.e().version),
@@ -378,7 +399,7 @@ impl Board for N45Board {
             });
         }
         // 1.0's lockdownd starts an afc2 entry but its afcd answers no path: no jailbreak on 1.x.
-        if self.recipe.option("jailbreak") == Some(true) {
+        if self.major < 2 && self.recipe.option("jailbreak") == Some(true) {
             return Err(crate::unsupported!("{}: the jailbreak option needs iPhone OS 2.0 or later", c.e().id));
         }
         Ok(())
@@ -406,18 +427,25 @@ impl Board for N45Board {
             .cloned()
             .ok_or_else(|| crate::unsupported!("{}: the IPSW names no KernelCache", c.e().id))?;
         self.prefix = format!("Firmware/all_flash/all_flash.{}.production/", c.e().board);
-        let mut images = BTreeMap::new();
-        for n in ipsw.names()?.into_iter().filter(|n| n.starts_with(&self.prefix) && n.ends_with(".img2")) {
-            let body = apple8900::body(&ipsw.read(&n)?)?;
-            images.insert(img2::header(&body)?.kind, body);
+        if self.major < 2 {
+            let mut images = BTreeMap::new();
+            for n in ipsw.names()?.into_iter().filter(|n| n.starts_with(&self.prefix) && n.ends_with(".img2")) {
+                let body = apple8900::body(&ipsw.read(&n)?)?;
+                images.insert(img2::header(&body)?.kind, body);
+            }
+            std::fs::write(c.file("nor.bin"), n45nor::build(ident, &images, n45nor::BOOT_ARGS)?)?;
+            self.derived.insert("nor_images".into(), json!(n45nor::ORDER));
+        } else {
+            // 2.0 to 4.2.1: all_flash ships IMG3 images and The Apple Wiki publishes no LLB key, so no NOR can be
+            // built. The device starts from the NAND once the engine can enter its IMG3 iBoot.
+            c.warn("no NOR written: the 2.0 all_flash is IMG3 and the LLB key is not published");
+            self.derived.insert("nor_images".into(), Value::Null);
         }
-        std::fs::write(c.file("nor.bin"), n45nor::build(ident, &images, n45nor::BOOT_ARGS)?)?;
         std::fs::write(c.file("iBoot.bin"), &iboot)?;
         let kernel = read(&c.dec_file("kernelcache.mach")?)?;
         let d = &mut self.derived;
         d.insert("kernelcache_path".into(), json!(self.kc_path));
         d.insert("kernelcache_member".into(), json!(self.kc_member));
-        d.insert("nor_images".into(), json!(n45nor::ORDER));
         d.insert("boot_args".into(), json!(n45nor::BOOT_ARGS));
         d.insert("kernel".into(), kernel_version(&kernel).map(Value::String).unwrap_or(Value::Null));
         d.insert("iboot".into(), json!(iboot_version(&iboot).unwrap_or_else(|| "?".into())));
@@ -440,7 +468,13 @@ impl Board for N45Board {
         let mut owners: Vec<(u32, String)> = vec![(0, self.kc_path.clone()), (0, LOCKDOWND.into())];
         let mut ed = Editor::open(&volume)?;
         ed.now = c.now;
-        ed.write(system_edits::FSTAB, FSTAB_RW.as_bytes().to_vec(), None)?;
+        // 1.x has one partition, so the root also serves as /private/var: it is mounted read-write. 2.0+ keeps the
+        // metadata the IPSW ships (two partitions), which this bake leaves alone.
+        if self.major < 2 {
+            ed.write(system_edits::FSTAB, FSTAB_RW.as_bytes().to_vec(), None)?;
+        } else {
+            self.derived.insert("fstab".into(), json!("the IPSW's own (two partitions)"));
+        }
         if let Some((dir, _)) = self.kc_path.rsplit_once('/') {
             ed.mkdirs(dir)?;
         }
@@ -448,35 +482,43 @@ impl Board for N45Board {
         if !(restore_only(&self.kc_member) && ed.exists(&self.kc_path)) {
             ed.write(&self.kc_path, c.ipsw()?.read(&self.kc_member)?, None)?;
         }
-        let jobs: Vec<String> = ed.list(DAEMONS)?.into_iter().filter(|j| j.ends_with(".plist")).collect();
-        c.fit.check(kept_daemons_fit(&jobs), false, "the rest removed as planned")?;
-        let appsync_why = if self.recipe.option("appsync") == Some(true) { "the 1.x recipe has no AppSync" } else { "appsync off" };
-        c.fit.not_installed("AppSync", appsync_why);
-        let removed = removed_daemons(&jobs, self.iphone);
-        for n in &removed {
-            ed.remove(&format!("{DAEMONS}/{n}"))?;
+        let mut removed: Vec<String> = Vec::new();
+        if self.major < 2 {
+            let jobs: Vec<String> = ed.list(DAEMONS)?.into_iter().filter(|j| j.ends_with(".plist")).collect();
+            c.fit.check(kept_daemons_fit(&jobs), false, "the rest removed as planned")?;
+            let appsync_why = if self.recipe.option("appsync") == Some(true) { "the 1.x recipe has no AppSync" } else { "appsync off" };
+            c.fit.not_installed("AppSync", appsync_why);
+            removed = removed_daemons(&jobs, self.iphone);
+            for n in &removed {
+                ed.remove(&format!("{DAEMONS}/{n}"))?;
+            }
+            let kept: Vec<String> = jobs.iter().filter(|j| !removed.contains(j)).cloned().collect();
+            owners.extend(make_log_dirs(&mut ed, &kept)?.into_iter().map(|d| (0, d)));
+            for d in ["", "/AddressBook", "/Lockdown", "/Preferences"] {
+                let dir = format!("{ROOT_LIBRARY}{d}");
+                ed.mkdirs(&dir)?;
+                owners.push((0, dir));
+            }
+            // An iPod's first iTunes handshake clears BrickState independently of activation; the 1G has no host USB
+            // transport yet, so its fresh data volume says so. lockdownd owns the rest of this dictionary.
+            let ark = format!("{ROOT_LIBRARY}/Lockdown/data_ark.plist");
+            let ark_bytes = plistedit::serialize(&Plist::Dictionary(plistedit::dictionary([("-BrickState", false.into())])), Format::Xml)?;
+            ed.write(&ark, ark_bytes, Some(0o600))?;
+            owners.push((0, ark));
+            // Wi-Fi as a device that has joined the emulator's network before, carrying the web proxy's PAC
+            {
+                let fw = Firmware::new(ed.snapshot()?, "armv6", None);
+                c.fit.check(fitcheck::web_proxy(&fw), false, "kept: the PAC is unused")?;
+            }
+            owners.extend(seed_system_configuration(&mut ed)?.into_iter().map(|p| (0, p)));
+            let wifi = format!("en0 AirPort service (PAC /{PAC_PATH}); known network qemu-ios, Wi-Fi on (/{})", wifi_prefs(&ed));
+            self.derived.insert("wifi".into(), json!(wifi));
+        } else {
+            // 2.0 to 4.2.1 keep the firmware's own LaunchDaemons, configd preferences and Wi-Fi records: the pruning
+            // list and the configd/Wi-Fi seeding above belong to the 1.x bake.
+            c.fit.not_installed("AppSync", "the 2.0 bake leaves the firmware's jobs and preferences alone");
+            self.derived.insert("wifi".into(), json!("stock (the 2.0 bake keeps configd's own preferences)"));
         }
-        let kept: Vec<String> = jobs.iter().filter(|j| !removed.contains(j)).cloned().collect();
-        owners.extend(make_log_dirs(&mut ed, &kept)?.into_iter().map(|d| (0, d)));
-        for d in ["", "/AddressBook", "/Lockdown", "/Preferences"] {
-            let dir = format!("{ROOT_LIBRARY}{d}");
-            ed.mkdirs(&dir)?;
-            owners.push((0, dir));
-        }
-        // An iPod's first iTunes handshake clears BrickState independently of activation; the 1G has no host USB
-        // transport yet, so its fresh data volume says so. lockdownd owns the rest of this dictionary.
-        let ark = format!("{ROOT_LIBRARY}/Lockdown/data_ark.plist");
-        let ark_bytes = plistedit::serialize(&Plist::Dictionary(plistedit::dictionary([("-BrickState", false.into())])), Format::Xml)?;
-        ed.write(&ark, ark_bytes, Some(0o600))?;
-        owners.push((0, ark));
-        // Wi-Fi as a device that has joined the emulator's network before, carrying the web proxy's PAC
-        {
-            let fw = Firmware::new(ed.snapshot()?, "armv6", None);
-            c.fit.check(fitcheck::web_proxy(&fw), false, "kept: the PAC is unused")?;
-        }
-        owners.extend(seed_system_configuration(&mut ed)?.into_iter().map(|p| (0, p)));
-        let wifi = format!("en0 AirPort service (PAC /{PAC_PATH}); known network qemu-ios, Wi-Fi on (/{})", wifi_prefs(&ed));
-        self.derived.insert("wifi".into(), json!(wifi));
         // 1.x runs no guest helpers (it_prefs): its SpringBoard preferences, in the home of the user SpringBoard
         // runs as
         let (library, uid) = springboard_user(&ed);
@@ -548,12 +590,12 @@ impl Board for N45Board {
         Ok(json!({
             "inputs": {
                 "kernelcache": self.kc_member,
-                "iboot": format!("{}iBoot.{}.RELEASE.img2", self.prefix, c.e().board),
+                "iboot": if self.major < 2 { format!("{}iBoot.{}.RELEASE.img2", self.prefix, c.e().board) } else { "iBoot.bin".to_string() },
                 "all_flash": self.prefix,
             },
             "outputs": {
                 "nand": {"pages": c.nand_hashes.len()},
-                "nor": file_record(c, "nor.bin")?,
+                "nor": if self.major < 2 { file_record(c, "nor.bin")? } else { Value::Null },
                 "iboot": file_record(c, "iBoot.bin")?,
             },
             "derived": Value::Object(self.derived.clone()),
