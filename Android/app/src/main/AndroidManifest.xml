@@ -1,0 +1,28 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Settings > Microphone (off by default): iOS apps that record hear the phone's microphone. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Settings > Vibration: the phone vibrates while an emulated iPhone runs its vibration motor. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Settings > Location > Live GPS: the phone's location, only while an app on the emulated iPhone asks for its position. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <application android:label="${appLabel}" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true">
+        <profileable android:shell="${profileable}" />
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <service android:name=".FirmwareService" android:exported="false" android:process=":firmware" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-requested local firmware preparation in userspace" />
+        </service>
+        <service android:name=".EngineService" android:exported="false" android:process=":engine" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-controlled local legacy guest emulation and audio" />
+        </service>
+        <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+    </application>
+</manifest>

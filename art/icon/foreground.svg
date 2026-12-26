@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- A chestnut: the glossy brown nut with its pointed tip, the pale matte base, and a highlight. -->
+  <defs>
+    <radialGradient id="shell" cx="430" cy="400" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#B5562A"/>
+      <stop offset="0.55" stop-color="#7C3216"/>
+      <stop offset="1" stop-color="#4A1C0B"/>
+    </radialGradient>
+    <linearGradient id="base" x1="0" y1="660" x2="0" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F3E2BF"/>
+      <stop offset="1" stop-color="#D9BF8C"/>
+    </linearGradient>
+    <clipPath id="nut">
+      <path id="body" d="M512,236C566,256 704,338 760,474C808,592 792,700 742,758C700,806 612,816 512,816
+        C412,816 324,806 282,758C232,700 216,592 264,474C320,338 458,256 512,236Z"/>
+    </clipPath>
+  </defs>
+  <use href="#body" fill="url(#shell)"/>
+  <g clip-path="url(#nut)">
+    <path fill="url(#base)" d="M180,706C340,650 684,650 844,706V900H180Z"/>
+    <path fill="none" stroke="#4A1C0B" stroke-opacity="0.35" stroke-width="8" d="M180,706C340,650 684,650 844,706"/>
+  </g>
+  <ellipse cx="408" cy="436" rx="44" ry="118" transform="rotate(28 408 436)" fill="#FFFFFF" fill-opacity="0.38"/>
+  <path fill="none" stroke="#F3E2BF" stroke-width="14" stroke-linecap="round" d="M512,240V196M512,240L486,206M512,240L538,206"/>
+</svg>

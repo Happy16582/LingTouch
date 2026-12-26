@@ -1,0 +1,43 @@
+.DS_Store
+xcuserdata/
+
+.build/
+dist/
+build-package/
+__pycache__/
+*.pyc
+
+tools/activation/build/
+
+build/
+docs/matrix-results.json.lock
+
+# Working notes and generated reports stay local; the user docs below are tracked
+docs/*
+!docs/ASSETS.md
+!docs/PERFORMANCE.md
+!docs/STORAGE.md
+!docs/TODO.md
+!docs/GUEST-BENCHMARKS.md
+!docs/GAME-BENCHMARKS.md
+!docs/BUILDING.md
+!docs/PROFILING.md
+!docs/COMPATIBILITY.md
+!docs/DESKTOP.md
+!docs/NETWORK.md
+!docs/BUILD-PLAN.md
+!docs/LOGS.md
+scripts/build.env
+*.profraw
+
+# Rust desktop app
+/target/
+
+# Local tool state: Claude Code agent worktrees and settings, and the old Swift packages' build output
+/.claude/worktrees/
+/.claude/settings.local.json
+.build-*/
+/Packages/
+# Skills' machine-specific notes (references/local/); only the template is shared
+/.claude/skills/*/references/local/*
+!/.claude/skills/*/references/local/_TEMPLATE.md
