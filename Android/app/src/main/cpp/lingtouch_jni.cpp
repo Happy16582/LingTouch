@@ -256,7 +256,7 @@ bool debug_touch_trace_armed=false,debug_touch_trace_closed=false,debug_touch_tr
 bool worker_start_consumed=false,debug_vcpu_accounting_configured=false;
 bool experimental_tcg_ir_cache_requested=false;
 #ifdef LT_ANDROID_DEBUG
-extern "C" int lingtouch_debug_qmp_snapshot(const char *,int);
+extern "C" int lighttouch_debug_qmp_snapshot(const char *,int);
 #endif
 void window_error(const char *operation,int code) {
     if(!first_window_error_ns)first_window_error_ns=monotonic_ns();
@@ -1841,7 +1841,7 @@ JNI(debugQmpSnapshot) jobjectArray JNICALL Java_org_lingtouch_android_Native_deb
         if(fd<0)failure="Cannot retain private debug snapshot";
         else {
             // No session/Surface mutex is held across the bounded socket calls.
-            const int result=lingtouch_debug_qmp_snapshot(endpoint.c_str(),fd);
+            const int result=lighttouch_debug_qmp_snapshot(endpoint.c_str(),fd);
             const int saved=errno;close(fd);
             if(result)failure="Read-only debug snapshot failed: "+std::string(std::strerror(saved));
         }
