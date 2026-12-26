@@ -143,8 +143,8 @@ Portable verification:
 
 ```sh
 cmake -S Portable -B build/obj/network-tests \
-  -DLINGTOUCH_QEMU_SOURCE=/path/to/qemu-ios-net \
-  -DLINGTOUCH_BUILD_TESTS=ON -DLINGTOUCH_ENABLE_NETWORK=ON
+  -DLIGHTTOUCH_QEMU_SOURCE=/path/to/qemu-ios-net \
+  -DLINGTOUCH_BUILD_TESTS=ON -DLIGHTTOUCH_ENABLE_NETWORK=ON
 cmake --build build/obj/network-tests -j6
 ctest --test-dir build/obj/network-tests --output-on-failure
 ```

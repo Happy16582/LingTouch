@@ -267,7 +267,7 @@ typedef struct {
 ling_status ling_runtime_create(const ling_runtime_config *, ling_runtime **, ling_error *);
 ling_status ling_runtime_start(ling_runtime *, ling_error *);
 /* Explicit diagnostic opt-in before start; compiled OFF unless
- * LINGTOUCH_ENABLE_DEBUG_QMP is enabled. No caller argv/path/command accepted.
+ * LIGHTTOUCH_ENABLE_DEBUG_QMP is enabled. No caller argv/path/command accepted.
  * Socket is derived private state/work/qmp-PID.sock. Long socket paths require
  * a client directory-FD alias (backend fixed readonly snapshot client handles
  * this). Does not expose arbitrary monitor commands through this product ABI. */

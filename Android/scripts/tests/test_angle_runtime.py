@@ -213,7 +213,7 @@ class AngleRuntimeTests(unittest.TestCase):
         # Source guard/loader contract only. Actual ABI compilation stays separately allocated.
         source = (SCRIPTS.parent / 'app/src/main/cpp/lingtouch_jni.cpp').read_text()
         body = source.split('JNI(debugSelectGraphicsProvider)', 1)[1].split('JNI(debugEnableTouchTrace)', 1)[0]
-        self.assertIn('#ifndef LING_ANDROID_DEBUG', body)
+        self.assertIn('#ifndef LT_ANDROID_DEBUG', body)
         self.assertIn('#if !defined(__x86_64__) && !defined(__aarch64__)', body)
         self.assertIn('if(runtime || starting)', body)
         self.assertIn('if(choice!=0 && choice!=1)', body)

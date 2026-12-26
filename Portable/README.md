@@ -72,7 +72,7 @@ Build and synthetic checks (these are not guest acceptance):
 
 ```sh
 cmake -S Portable -B /private/build/portable \
-  -DLINGTOUCH_QEMU_SOURCE=/path/to/qemu-ios -DLINGTOUCH_BUILD_TESTS=ON
+  -DLIGHTTOUCH_QEMU_SOURCE=/path/to/qemu-ios -DLINGTOUCH_BUILD_TESTS=ON
 cmake --build /private/build/portable -j2
 ctest --test-dir /private/build/portable --output-on-failure
 ```

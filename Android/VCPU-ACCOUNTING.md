@@ -7,7 +7,7 @@ emulated CPU thread; neither supplies genuine iOS scheduler CPU/RAM usage.
 
 `IEngine.debugArmVcpuAccounting()` has no arguments and is appended to the Binder
 interface, preserving prior transaction IDs. A debuggable own-app caller may
-request it only in a fresh, unused worker. JNI also requires `LING_ANDROID_DEBUG`
+request it only in a fresh, unused worker. JNI also requires `LT_ANDROID_DEBUG`
 and rejects a runtime, in-progress start or any prior native start attempt,
 including one that failed before runtime creation. It sets exactly
 `IT_VCPU_ACCT=5`; there is no caller interval, variable name, path or command.

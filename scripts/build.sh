@@ -295,7 +295,7 @@ build_android() {
 
 build_portable_tests() {
     log "portable-tests"
-    cmake -S "$REPO/Portable" -B "$OBJ/portable-tests" -DLINGTOUCH_QEMU_SOURCE="$QEMU_IOS" \
+    cmake -S "$REPO/Portable" -B "$OBJ/portable-tests" -DLIGHTTOUCH_QEMU_SOURCE="$QEMU_IOS" \
         -DLINGTOUCH_BUILD_TESTS=ON > "$OBJ/portable-tests.cmake.out"
     cmake --build "$OBJ/portable-tests" -j"$JOBS" > "$OBJ/portable-tests.build.out" 2>&1 ||
         { tail -30 "$OBJ/portable-tests.build.out" >&2; exit 1; }

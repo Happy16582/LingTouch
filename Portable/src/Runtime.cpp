@@ -947,7 +947,7 @@ ling_status ling_runtime_create(const ling_runtime_config *c, ling_runtime **out
 ling_status ling_runtime_debug_touch_trace_enable(ling_runtime *r, ling_error *e) {
     return lt::guard(e, [&] {
         lt::require(r, "null runtime");
-#ifndef LINGTOUCH_ENABLE_DEBUG_QMP
+#ifndef LIGHTTOUCH_ENABLE_DEBUG_QMP
         lt::require(false, "touch wire diagnosis is not compiled in", LING_UNSUPPORTED);
 #else
         std::lock_guard<std::mutex> lock(r->mutex);
@@ -966,7 +966,7 @@ ling_status ling_runtime_debug_touch_trace_enable(ling_runtime *r, ling_error *e
 ling_status ling_runtime_debug_qmp_enable(ling_runtime *r, ling_error *e) {
     return lt::guard(e, [&] {
         lt::require(r, "null runtime");
-#ifndef LINGTOUCH_ENABLE_DEBUG_QMP
+#ifndef LIGHTTOUCH_ENABLE_DEBUG_QMP
         throw lt::Failure(LING_UNSUPPORTED, "private QMP instrumentation disabled in this build");
 #else
         lt::require(!r->started && !lt::process_started, "debug QMP must be enabled before start", LING_BUSY);

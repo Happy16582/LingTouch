@@ -7,14 +7,14 @@ use std::path::PathBuf;
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let portable = manifest.join("../../Portable");
-    let engine_include = match env::var_os("LINGTOUCH_QEMU_SOURCE") {
+    let engine_include = match env::var_os("LIGHTTOUCH_QEMU_SOURCE") {
         Some(source) => {
             let source = PathBuf::from(source);
             vec![source.join("contrib/ios-app"), source.join("contrib/macos-app")]
         }
         None => vec![manifest.join("engine-include")],
     };
-    println!("cargo:rerun-if-env-changed=LINGTOUCH_QEMU_SOURCE");
+    println!("cargo:rerun-if-env-changed=LIGHTTOUCH_QEMU_SOURCE");
     println!("cargo:rerun-if-changed={}", portable.join("src").display());
     println!("cargo:rerun-if-changed={}", portable.join("include").display());
     println!("cargo:rerun-if-changed={}", portable.join("network").display());

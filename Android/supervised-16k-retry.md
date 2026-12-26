@@ -220,7 +220,7 @@ python3 -m unittest discover -s Android/scripts/tests -p test_retry_supervisor.p
 JNI normal/recovery routing uses one C++17 helper with a fixed boolean. Ordinary
 `Native.start(root,id)` passes false; `Native.recoverStart(root,id)` passes true.
 The Kotlin declarations and trailing Binder recovery operation match these
-exports. Existing CMake applies C++17, debug definition `LING_ANDROID_DEBUG=1`,
+exports. Existing CMake applies C++17, debug definition `LT_ANDROID_DEBUG=1`,
 the pinned NDK API29 targets for both ABIs, and 16384 maximum-page alignment
 at link time. No new native compile definition or public Portable ABI is needed.
 

@@ -255,7 +255,7 @@ bool debug_qmp_armed=false;
 bool debug_touch_trace_armed=false,debug_touch_trace_closed=false,debug_touch_trace_configured=false;
 bool worker_start_consumed=false,debug_vcpu_accounting_configured=false;
 bool experimental_tcg_ir_cache_requested=false;
-#ifdef LING_ANDROID_DEBUG
+#ifdef LT_ANDROID_DEBUG
 extern "C" int lingtouch_debug_qmp_snapshot(const char *,int);
 #endif
 void window_error(const char *operation,int code) {
@@ -1008,7 +1008,7 @@ static jstring start_runtime(JNIEnv *env, jstring root, jstring id, bool allow_d
     if(status==LING_OK)status=ling_runtime_create(&engine,&prepared_runtime,&error);
     if(status==LING_OK)status=ling_runtime_set_frame_listener(prepared_runtime,frame_published,nullptr,&error);
     if(status==LING_OK){std::lock_guard<std::mutex> lock(location_guard);status=ling_runtime_set_location(prepared_runtime,&app_location,&error);}
-#ifdef LING_ANDROID_DEBUG
+#ifdef LT_ANDROID_DEBUG
     if(status==LING_OK && touch_trace_requested) {
         status=ling_runtime_debug_touch_trace_enable(prepared_runtime,&error);
         if(status==LING_OK){std::lock_guard<std::mutex> lock(guard);debug_touch_trace_configured=true;}
@@ -1693,7 +1693,7 @@ JNI(shutdownGraceMillis) jint JNICALL Java_org_lingtouch_android_Native_shutdown
 
 
 JNI(debugSelectGraphicsProvider) jstring JNICALL Java_org_lingtouch_android_Native_debugSelectGraphicsProvider(JNIEnv *env,jobject,jint choice) {
-#ifndef LING_ANDROID_DEBUG
+#ifndef LT_ANDROID_DEBUG
     return string(env,"Graphics provider diagnosis is unavailable in this build");
 #else
     std::lock_guard<std::mutex> lock(guard);
@@ -1726,7 +1726,7 @@ JNI(debugSelectGraphicsProvider) jstring JNICALL Java_org_lingtouch_android_Nati
 }
 
 JNI(debugEnableTouchTrace) jstring JNICALL Java_org_lingtouch_android_Native_debugEnableTouchTrace(JNIEnv *env,jobject) {
-#ifdef LING_ANDROID_DEBUG
+#ifdef LT_ANDROID_DEBUG
     std::lock_guard<std::mutex> lock(guard);
     if(runtime || starting || debug_touch_trace_closed)return string(env,"Touch trace selection requires a fresh unused worker");
     debug_touch_trace_armed=true;return string(env,"");
@@ -1787,7 +1787,7 @@ JNI(setPresentScale) void JNICALL Java_org_lingtouch_android_Native_setPresentSc
     frame_wake.notify_one();
 }
 JNI(debugArmVcpuAccounting) jstring JNICALL Java_org_lingtouch_android_Native_debugArmVcpuAccounting(JNIEnv *env,jobject) {
-#ifdef LING_ANDROID_DEBUG
+#ifdef LT_ANDROID_DEBUG
     std::lock_guard<std::mutex> lock(guard);
     if(runtime || starting || worker_start_consumed)
         return string(env,"vCPU accounting requires a fresh unused worker");
@@ -1801,7 +1801,7 @@ JNI(debugArmVcpuAccounting) jstring JNICALL Java_org_lingtouch_android_Native_de
 #endif
 }
 JNI(debugSelectTcgIrCache) jstring JNICALL Java_org_lingtouch_android_Native_debugSelectTcgIrCache(JNIEnv *env,jobject,jboolean enabled) {
-#ifdef LING_ANDROID_DEBUG
+#ifdef LT_ANDROID_DEBUG
     std::lock_guard<std::mutex> lock(guard);
     if(runtime || starting || worker_start_consumed)
         return string(env,"Experimental cache selection requires a fresh unused worker");
@@ -1814,7 +1814,7 @@ JNI(debugSelectTcgIrCache) jstring JNICALL Java_org_lingtouch_android_Native_deb
 #endif
 }
 JNI(debugArmQmp) jstring JNICALL Java_org_lingtouch_android_Native_debugArmQmp(JNIEnv *env,jobject) {
-#ifdef LING_ANDROID_DEBUG
+#ifdef LT_ANDROID_DEBUG
     std::lock_guard<std::mutex> lock(guard);
     if(runtime || starting)return string(env,"Debug diagnosis requires a fresh unused worker");
     // Fixed copied-buffer metrics only: no caller environment name or value,
@@ -1828,7 +1828,7 @@ JNI(debugArmQmp) jstring JNICALL Java_org_lingtouch_android_Native_debugArmQmp(J
 }
 JNI(debugQmpSnapshot) jobjectArray JNICALL Java_org_lingtouch_android_Native_debugQmpSnapshot(JNIEnv *env,jobject) {
     std::string failure,path;
-#ifdef LING_ANDROID_DEBUG
+#ifdef LT_ANDROID_DEBUG
     std::string endpoint;
     {
         std::lock_guard<std::mutex> lock(guard);endpoint=debug_qmp_path;
