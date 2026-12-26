@@ -10,7 +10,7 @@ import struct
 import subprocess
 from urllib.parse import urlsplit
 
-NAMES = {'libEGL_lingtouch_angle.so', 'libGLESv1_CM_lingtouch_angle.so', 'libGLESv2_lingtouch_angle.so'}
+NAMES = {'libEGL_lighttouch_angle.so', 'libGLESv1_CM_lighttouch_angle.so', 'libGLESv2_lighttouch_angle.so'}
 ABIS = {'arm64-v8a': 183, 'x86_64': 62}
 
 def asset_paths(abi):

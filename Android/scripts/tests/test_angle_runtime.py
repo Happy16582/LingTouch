@@ -177,7 +177,7 @@ class AngleRuntimeTests(unittest.TestCase):
             n = 'assets/providers/angle-runtime-arm64-v8a.json'; j = json.loads(e[n]); j['notice_group'] = 'angle'; e[n] = json.dumps(j).encode()
         def notice_extra(e): e['assets/licenses/angle-arm64-v8a/extra.txt'] = b'bad'
         def notice_non_directory(e): e['assets/licenses/angle'] = b'bad'
-        def provider_extra(e): e['lib/arm64-v8a/libEGL_lingtouch_angle_extra.so'] = b'bad'
+        def provider_extra(e): e['lib/arm64-v8a/libEGL_lighttouch_angle_extra.so'] = b'bad'
         for mutation in [partial, cross, extra, metadata, collision, notice_extra, notice_non_directory, provider_extra]:
             with self.subTest(mutation=mutation.__name__), self.assertRaises(AssertionError): self.consume(mutation)
 

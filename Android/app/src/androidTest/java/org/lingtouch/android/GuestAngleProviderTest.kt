@@ -82,7 +82,7 @@ class GuestAngleProviderTest {
                 .put("runtimeManifest", manifest).put("installedApkSha256", acceptanceSha256(File(context.applicationInfo.sourceDir)))
             ZipFile(context.applicationInfo.sourceDir).use { apk ->
                 val libraries = manifest.getJSONObject("libraries")
-                for (name in listOf("libEGL_lingtouch_angle.so", "libGLESv1_CM_lingtouch_angle.so", "libGLESv2_lingtouch_angle.so")) {
+                for (name in listOf("libEGL_lighttouch_angle.so", "libGLESv1_CM_lighttouch_angle.so", "libGLESv2_lighttouch_angle.so")) {
                     val entry = requireNotNull(apk.getEntry("lib/$abi/$name"))
                     val digest = MessageDigest.getInstance("SHA-256")
                     apk.getInputStream(entry).use { input -> val bytes = ByteArray(65536); while (true) { val n = input.read(bytes); if (n < 0) break; digest.update(bytes, 0, n) } }

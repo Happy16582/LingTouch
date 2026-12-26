@@ -32,7 +32,7 @@ renderer in these GL-only artifacts.
 The retained profile is `no-abseil-perfetto`, `target_os="android"`,
 `target_cpu="x64"` or `"arm64"`, with hardware GL enabled and Vulkan/null
 backends disabled. It disables remote execution, Siso and thin LTO, enables
-ANGLE assertions, and fixes the three `_lingtouch_angle` SONAMEs. ARM additionally
+ANGLE assertions, and fixes the three `_lighttouch_angle` SONAMEs. ARM additionally
 sets `arm_control_flow_integrity="none"`. Preserve actual `args.gn` per ABI
 rather than recreating it from this description.
 

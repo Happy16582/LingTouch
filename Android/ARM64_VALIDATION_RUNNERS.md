@@ -78,7 +78,7 @@ from Android/Bionic performance and physical-phone acceptance.
 ## Qualify hardware ANGLE before app integration
 
 Freeze actual AArch64 binaries, source/toolchain inputs, all three fixed
-`*_lingtouch_angle.so` library names, ELF/DT_NEEDED/alignment checks and notice
+`*_lighttouch_angle.so` library names, ELF/DT_NEEDED/alignment checks and notice
 receipts. Never substitute x86 binaries or execute a manifest with placeholder
 hashes. The delivery owner must verify hashes before and after LAN/ADB transfer.
 

@@ -1708,7 +1708,7 @@ JNI(debugSelectGraphicsProvider) jstring JNICALL Java_org_lingtouch_android_Nati
     if(choice==1) {
         // Fixed public SONAMEs resolve inside this app's linker namespace. No
         // caller path, environment variable name or general library loader.
-        const char *names[]={"libGLESv2_lingtouch_angle.so","libEGL_lingtouch_angle.so","libGLESv1_CM_lingtouch_angle.so"};
+        const char *names[]={"libGLESv2_lighttouch_angle.so","libEGL_lighttouch_angle.so","libGLESv1_CM_lighttouch_angle.so"};
         for(unsigned i=0;i<3;++i) {
             angle_provider_handles[i]=dlopen(names[i],RTLD_NOW|RTLD_LOCAL);
             if(!angle_provider_handles[i]) {

@@ -11,9 +11,9 @@ names do not choose this host provider. Selection accepts no library path,
 environment-variable name or general loader request. The three public SONAMEs
 remain fixed:
 
-* `libGLESv2_lingtouch_angle.so`
-* `libEGL_lingtouch_angle.so`
-* `libGLESv1_CM_lingtouch_angle.so`
+* `libGLESv2_lighttouch_angle.so`
+* `libEGL_lighttouch_angle.so`
+* `libGLESv1_CM_lighttouch_angle.so`
 
 The debug JNI loader opens these names inside the app linker namespace before
 guest creation. Release APKs do not stage the optional provider or expose this
