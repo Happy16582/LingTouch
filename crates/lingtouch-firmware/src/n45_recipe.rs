@@ -383,7 +383,12 @@ impl Board for N45Board {
         false
     }
     fn shipped(&self) -> Vec<String> {
-        vec!["nor.bin".into(), "iBoot.bin".into()]
+        // The 2.0+ builds ship the GID records their iBoots' KBAG decrypts read too.
+        if self.major >= 2 {
+            vec!["nor.bin".into(), "iBoot.bin".into(), "gid-blobs.bin".into()]
+        } else {
+            vec!["nor.bin".into(), "iBoot.bin".into()]
+        }
     }
 
     fn check(&mut self, c: &mut Context) -> Result<()> {
@@ -453,6 +458,11 @@ impl Board for N45Board {
             types.extend(images.keys().filter(|t| !crate::n72nor::ORDER.contains(&t.as_str())).cloned());
             std::fs::write(c.file("nor.bin"), crate::n82nor::build(ident, &images, &types)?)?;
             self.derived.insert("nor_images".into(), json!(types));
+            // The GID records the 2.0+ iBoots' KBAG decrypts read: the AES engine answers them from this table
+            // (the machine's gid-blobs= option), since the fused GID key itself is not in the emulator.
+            let (blobs, names) = crate::n72_recipe::gid_blobs(&ipsw, c.e())?;
+            std::fs::write(c.file("gid-blobs.bin"), blobs)?;
+            self.derived.insert("gid_blobs".into(), json!(names));
         }
         std::fs::write(c.file("iBoot.bin"), &iboot)?;
         let kernel = read(&c.dec_file("kernelcache.mach")?)?;
@@ -623,6 +633,7 @@ impl Board for N45Board {
                 "nand": {"pages": c.nand_hashes.len()},
                 "nor": file_record(c, "nor.bin")?,
                 "iboot": file_record(c, "iBoot.bin")?,
+                "gid_blobs": if self.major >= 2 { file_record(c, "gid-blobs.bin")? } else { Value::Null },
             },
             "derived": Value::Object(self.derived.clone()),
             // The 88W8686's EEPROM MAC: the same unit whose nvram wifiaddr iBoot copies into the DT (n45nor).

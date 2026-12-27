@@ -20,7 +20,12 @@ use std::collections::BTreeMap;
 /// n72nor's layout with the 8900 boot's own nvram variables in its bank.
 pub fn build(id: &(impl Identity + ?Sized), images: &BTreeMap<String, Vec<u8>>, types: &[String]) -> Result<Vec<u8>> {
     let mut nor = n72nor::build(id, images, types, None)?; // packs from 0x8000, wraps every image's SHSH
-    let mut common = vec![("boot-args".to_string(), BOOT_ARGS.to_string())];
+    // debug-uarts: iBoot prints to the serial console with it (without it a 2.x boot is silent, and a first-boot
+    // failure leaves nothing to read); then the 8900 boot's own variables: the kernel's boot-args and the MACs.
+    let mut common = vec![
+        ("debug-uarts".to_string(), "1".to_string()),
+        ("boot-args".to_string(), BOOT_ARGS.to_string()),
+    ];
     for (var, key) in [("wifiaddr", "wifi-mac"), ("btaddr", "bt-mac")] {
         if let Some(v) = id.field(key) {
             common.push((var.into(), v.to_uppercase()));
@@ -62,6 +67,7 @@ mod tests {
         let nor = build(id, &images, &types).unwrap();
         assert_eq!(nor.len(), n72nor::SIZE);
         let text = String::from_utf8_lossy(&nor[n72nor::NVRAM + 0x30..n72nor::NVRAM + 0x830]).into_owned();
+        assert!(text.contains("debug-uarts=1\0"), "{text}"); // iBoot's serial console switch
         assert!(text.contains(&format!("boot-args={BOOT_ARGS}\0")), "{text}");
         assert!(text.contains("\0wifiaddr=02:1A:2B:3C:4D:5E\0"), "{text}");
         assert!(!text.contains("btaddr"), "{text}");

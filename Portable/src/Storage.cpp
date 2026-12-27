@@ -311,7 +311,9 @@ static BootRoute boot_route(const std::string &board, const Json &lock) {
     const std::pair<std::string, std::string> iboot{"iboot", "iBoot.bin"}, nor{"nor", "nor.bin"},
         gid{"gid_blobs", "gid-blobs.bin"}, kboot{"kboot", "kboot.bin"};
     if (r.family == BootFamily::S5L8900 && r.strategy == "iboot")
-        r.outputs = {iboot, nor};
+        // The iPhone 3G's 2.0+ iBoots read their img3 KBAGs through the AES engine's GID table too.
+        r.outputs = board == "n82ap" ? std::vector<std::pair<std::string, std::string>>{iboot, nor, gid}
+                                     : std::vector<std::pair<std::string, std::string>>{iboot, nor};
     else if (r.family == BootFamily::S5L8720 && r.strategy == "iboot")
         r.outputs = {iboot, nor, gid};
     else if (r.family == BootFamily::S5L8720 && r.strategy == "bootrom")
@@ -1781,6 +1783,9 @@ ling_status ling_device_boot_argv(ling_device *d, const ling_boot_config *c, int
         } else if (s5l8900) {
             option("bootrom", c->bootrom_path);
             option("iboot", (d->base / "iBoot.bin").string());
+            // The 2.0+ iBoots' img3 KBAGs: the AES engine answers their GID requests from this table
+            if (lt::fs::is_regular_file(d->base / "gid-blobs.bin"))
+                option("gid-blobs", (d->base / "gid-blobs.bin").string());
             if (!image_store)
                 option("nand-overlay", (d->state / "nand").string());
         } else {
