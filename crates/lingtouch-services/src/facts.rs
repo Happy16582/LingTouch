@@ -15,9 +15,9 @@ pub fn emulated_machine(board: &str) -> Option<String> {
         "n72ap" => ("iPod-Touch", 320, 480),
         "n45ap" => ("iPod-Touch-1G", 320, 480),
         "m68ap" => ("iPhone-2G", 320, 480),
-        // The iPhone 3G runs on the iPhone-2G machine (the same S5L8900); our engine fork adds its own board row
-        // so the device's facts report n82ap while the machine stays the 2G's.
-        "n82ap" => ("iPhone-2G", 320, 480),
+        // The iPhone 3G runs on the iPhone-2G machine (the same S5L8900; our engine fork adds the n82ap board row).
+        // This row names the device the user is running, as every other row names its own machine.
+        "n82ap" => ("iPhone-3G", 320, 480),
         "n18ap" => ("n18", 320, 480),
         "n88ap" => ("n88", 320, 480),
         "k48ap" => ("ipad1", 1024, 768),
