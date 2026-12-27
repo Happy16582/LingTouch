@@ -307,7 +307,8 @@ fn write_n45_nand(args: &[String]) -> Result<(), String> {
     let fil = match (option(args, "--fil-id"), option(args, "--iboot")) {
         (Some(f), _) => number(&f)?,
         (None, Some(ib)) => {
-            n45nand::fil_id(&std::fs::read(&ib).map_err(|e| format!("{ib}: {e}"))?).map_err(|e| e.to_string())?
+            n45nand::fil_id(&std::fs::read(&ib).map_err(|e| format!("{ib}: {e}"))?, "iBoot")
+                .map_err(|e| e.to_string())?
         }
         _ => return Err("--fil-id or --iboot is required".into()),
     };

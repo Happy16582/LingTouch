@@ -13,7 +13,7 @@
 //!   for 4A93-4B1, C000 for the iPhone's 1.0.
 //!
 //! ```ignore
-//! let fil = n45nand::fil_id(&iboot)?;
+//! let fil = n45nand::fil_id(&iboot, "iBoot")?;
 //! let (volume, metadata) = n45nand::write(&img, &nand_dir, fil, banks, bbt_map)?;   // 8 banks (n45), 4 + bbt_map (m68)
 //! n45nand::location_lpn(lpn, banks)                                                  // (bank, page) of a logical page
 //! ```
@@ -193,10 +193,11 @@ fn partition_pages(fs_pages: usize) -> [Vec<u8>; 3] {
 }
 
 /// The NAND signature WMR_Init wants: the driver's own version ('C00N' little-endian), the one such literal in the
-/// iBoot (the kernel's FTL carries the same one).
-pub fn fil_id(iboot: &[u8]) -> Result<u32> {
+/// image named `name`. The 1.x iBoots carry it; the 2.0+ ones leave the literal out, so their kernelcache answers
+/// (the kernel's FTL is the driver that reads the signature back).
+pub fn fil_id(data: &[u8], name: &str) -> Result<u32> {
     let mut ids = std::collections::BTreeSet::new();
-    for w in iboot.chunks_exact(4) {
+    for w in data.chunks_exact(4) {
         let w = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
         if w & 0xFFFF_FFF0 == 0x4330_3030 && w & 0xF <= 9 {
             ids.insert(w);
@@ -204,7 +205,7 @@ pub fn fil_id(iboot: &[u8]) -> Result<u32> {
     }
     match (ids.len(), ids.first()) {
         (1, Some(&id)) => Ok(id),
-        (n, _) => Err(crate::unsupported!("iBoot: {n} NAND driver versions ('C00N' literals), wanted one")),
+        (n, _) => Err(crate::unsupported!("{name}: {n} NAND driver versions ('C00N' literals), wanted one")),
     }
 }
 
@@ -445,12 +446,12 @@ mod tests {
 
     #[test]
     fn nand_signature_metadata_and_rejection() {
-        assert!(fil_id(&[0u8; 64]).is_err());
+        assert!(fil_id(&[0u8; 64], "iBoot").is_err());
         let mut iboot = vec![0u8; 64];
         iboot[16..20].copy_from_slice(b"300C");
-        assert_eq!(fil_id(&iboot).unwrap(), 0x4330_3033);
+        assert_eq!(fil_id(&iboot, "iBoot").unwrap(), 0x4330_3033);
         iboot[32..36].copy_from_slice(b"200C");
-        assert!(fil_id(&iboot).is_err());
+        assert!(fil_id(&iboot, "iBoot").is_err());
         let c2 = metadata_pages(100, 0x4330_3032, BANKS, false);
         let c3 = metadata_pages(100, 0x4330_3033, BANKS, false);
         let page0 = Page { bank: 0, page: 0 };

@@ -589,7 +589,12 @@ impl Board for N45Board {
 
     fn store(&mut self, c: &mut Context) -> Result<()> {
         let volume = self.volume.clone().ok_or_else(|| filled("the system volume"))?;
-        let fil = n45nand::fil_id(&read(&c.file("iBoot.bin"))?)?;
+        // The NAND signature the build's FTL wants, named by the 1.x iBoots; the 2.0+ ones leave the literal out, so
+        // their kernelcache answers (the kernel's FTL is the driver that reads the signature back).
+        let fil = match n45nand::fil_id(&read(&c.file("iBoot.bin"))?, "iBoot") {
+            Ok(fil) => fil,
+            Err(_) => n45nand::fil_id(&read(&c.dec_file("kernelcache.mach")?)?, "kernelcache")?,
+        };
         let (written, meta) = n45nand::write(&volume, &c.nand, fil, self.banks(), self.iphone)?;
         c.log(&format!("{written} filesystem pages, {meta} metadata pages generated (NAND signature 0x{fil:x})"));
         std::fs::remove_file(&volume)?;
