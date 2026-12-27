@@ -240,7 +240,8 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 
 /// A SecureROM a device starts from: mask ROM in the chip, the same for every iOS version and never part of an
 /// IPSW. The iPod touch 1G and the original iPhone share the S5L8900's; the iPod touch 2G has the S5L8720's
-/// (iBoot-240.4). Later devices start from their prepared files and need none.
+/// (iBoot-240.4). The iPhone 3G runs on the iPhone-2G's machine, whose boot enters iBoot directly, so it takes the
+/// 8900's dump too. Later devices start from their prepared files and need none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Bootrom {
     S5L8720,
@@ -251,7 +252,7 @@ impl Bootrom {
     pub fn for_board(board: &str) -> Option<Self> {
         match board {
             "n72ap" => Some(Self::S5L8720),
-            "n45ap" | "m68ap" => Some(Self::S5L8900),
+            "n45ap" | "m68ap" | "n82ap" => Some(Self::S5L8900),
             _ => None,
         }
     }

@@ -45,12 +45,15 @@ touch 1G (1.1–1.1.5) and the original iPhone (1.0–1.0.2, 1.1.1, 1.1.3, 1.1.4
   the detect pin) shows how.
 - [ ] iPhone 3G (n82ap): the catalog carries every official build (2.0–4.2.1, 16 entries, `experimental`) with its
   IPSW, SHA-1 and the decryption keys The Apple Wiki publishes (no LLB key is public, and no kernelcache key for
-  2.0.2), and `boot.rs`/`facts.rs` know the board (s5l8900x platform, armv6, IMG3 from 2.0 on, machine iPhone-3G).
-  It prepares on the N45 board's 2.0 steps (`n82` recipe: iPhone identity, the firmware's own LaunchDaemons and
-  fstab kept, iBoot.bin written, no NOR — the all_flash is IMG3 and the LLB key is unpublished; n45nand with 4
-  banks). What's missing is the engine: an N82AP machine (S5L8900-class, ARM11, NOR + NAND FTL, baseband) and a
-  2.0 bake of its own (the 1.x daemon pruning and configd/Wi-Fi seeding are skipped, the two-partition fstab and
-  the keybag are not handled). 64-bit devices (iPhone 5s on) would need an aarch64 engine first.
+  2.0.2; no image is decrypted for the NOR, so the LLB key is never needed). It prepares and boots on the N45
+  board's S5L8900 machinery (`n82` recipe: iPhone identity MB046/MB048, the firmware's own LaunchDaemons and
+  fstab, a single 1 GiB volume with a seeded /private/var, n45nand with 4 banks) and the iPhone-2G machine — the
+  same SoC; the engine fork (Happy16582/qemu-ios, branch `n82`) adds the board row so discovery reports n82ap.
+  Boot files: iBoot.bin entered directly, and the 2.x NOR (n82nor): the all_flash img3s packed raw in n72nor's
+  layout with their SHSH wrapped under the emulated UID, and the 8900 nvram (boot-args rd=disk0s1, the MACs).
+  Untested until a prepared device is started: whether iBoot 2.0–4.2.1 for n82ap runs on the iPhone-2G machine's
+  peripheral set (its 3G baseband is not the 2G's), and whether it reads this NOR layout. 64-bit devices (iPhone 5s
+  on) would need an aarch64 engine first.
 - [ ] iPhone 3GS microphone records silence (the setting attaches the mic only to the A4 devices).
 - [ ] iPhone 5 (iOS 10) launch watchdog. The proposal on dev/issues-66-67 (guest package 61) turns the app watchdogs
   off where SpringBoard (3.1.3–5.1.1 seen) or backboardd (6.1.6, 7.1.2) names the key (it_prefs' SBNoWatchdogs /

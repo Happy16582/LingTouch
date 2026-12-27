@@ -383,8 +383,7 @@ impl Board for N45Board {
         false
     }
     fn shipped(&self) -> Vec<String> {
-        // 2.0+ gets no NOR (its all_flash is IMG3 and the LLB key is unpublished): iBoot.bin alone.
-        if self.major < 2 { vec!["nor.bin".into(), "iBoot.bin".into()] } else { vec!["iBoot.bin".into()] }
+        vec!["nor.bin".into(), "iBoot.bin".into()]
     }
 
     fn check(&mut self, c: &mut Context) -> Result<()> {
@@ -436,10 +435,24 @@ impl Board for N45Board {
             std::fs::write(c.file("nor.bin"), n45nor::build(ident, &images, n45nor::BOOT_ARGS)?)?;
             self.derived.insert("nor_images".into(), json!(n45nor::ORDER));
         } else {
-            // 2.0 to 4.2.1: all_flash ships IMG3 images and The Apple Wiki publishes no LLB key, so no NOR can be
-            // built. The device starts from the NAND once the engine can enter its IMG3 iBoot.
-            c.warn("no NOR written: the 2.0 all_flash is IMG3 and the LLB key is not published");
-            self.derived.insert("nor_images".into(), Value::Null);
+            // 2.0 to 4.2.1: the later 8900 NOR (n82nor): the all_flash img3s packed raw — still GID-encrypted with
+            // their own certificates, so the unpublished LLB key is never needed — with their SHSH wrapped under the
+            // emulated UID, in n72nor's layout, and the 8900 boot's nvram (boot-args, the identity's MACs).
+            let mut images: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+            for n in ipsw.names()?.into_iter().filter(|n| n.starts_with(&self.prefix) && n.ends_with(".img3")) {
+                let raw = ipsw.read(&n)?;
+                images.insert(crate::n72nor::img3_type(&raw)?, raw);
+            }
+            // the stock order first, then any type this IPSW carries beyond it
+            let mut types: Vec<String> = Vec::new();
+            for t in crate::n72nor::ORDER {
+                if images.contains_key(t) {
+                    types.push(t.to_string());
+                }
+            }
+            types.extend(images.keys().filter(|t| !crate::n72nor::ORDER.contains(&t.as_str())).cloned());
+            std::fs::write(c.file("nor.bin"), crate::n82nor::build(ident, &images, &types)?)?;
+            self.derived.insert("nor_images".into(), json!(types));
         }
         std::fs::write(c.file("iBoot.bin"), &iboot)?;
         let kernel = read(&c.dec_file("kernelcache.mach")?)?;
@@ -515,9 +528,17 @@ impl Board for N45Board {
             self.derived.insert("wifi".into(), json!(wifi));
         } else {
             // 2.0 to 4.2.1 keep the firmware's own LaunchDaemons, configd preferences and Wi-Fi records: the pruning
-            // list and the configd/Wi-Fi seeding above belong to the 1.x bake.
+            // list and the configd/Wi-Fi seeding above belong to the 1.x bake. This volume is the one partition the
+            // machine boots, so /private/var is a plain directory on it, seeded with the skeletons lockdown and the
+            // mobile user expect (the 1.x bake's, under /var, and the mobile user's own).
             c.fit.not_installed("AppSync", "the 2.0 bake leaves the firmware's jobs and preferences alone");
             self.derived.insert("wifi".into(), json!("stock (the 2.0 bake keeps configd's own preferences)"));
+            for d in ["root/Library", "root/Library/AddressBook", "root/Library/Lockdown", "root/Library/Preferences",
+                "mobile", "mobile/Library", "mobile/Library/AddressBook", "mobile/Library/Preferences"] {
+                let dir = format!("private/var/{d}");
+                ed.mkdirs(&dir)?;
+                owners.push((if d.starts_with("mobile") { 501 } else { 0 }, dir));
+            }
         }
         // 1.x runs no guest helpers (it_prefs): its SpringBoard preferences, in the home of the user SpringBoard
         // runs as
@@ -595,7 +616,7 @@ impl Board for N45Board {
             },
             "outputs": {
                 "nand": {"pages": c.nand_hashes.len()},
-                "nor": if self.major < 2 { file_record(c, "nor.bin")? } else { Value::Null },
+                "nor": file_record(c, "nor.bin")?,
                 "iboot": file_record(c, "iBoot.bin")?,
             },
             "derived": Value::Object(self.derived.clone()),

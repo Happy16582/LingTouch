@@ -73,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           ref="$IN_ENGINE"; [ -n "$ref" ] || ref=$(tr -d ' \n' < ci/release-engine)
-          engine=$(gh api "repos/blake-lucas/qemu-ios/commits/$ref" --jq .sha)
+          engine=$(gh api "repos/Happy16582/qemu-ios/commits/$ref" --jq .sha)
           guest="$IN_GUEST"
           [ -n "$guest" ] || guest=$(gh run list -R "$GITHUB_REPOSITORY" -w guest-package.yml --status success -L 1 \
               --json databaseId --jq '.[0].databaseId')
@@ -105,7 +105,7 @@ jobs:
           path: release-${{ env.VER }}/app
       - uses: actions/checkout@v5
         with:
-          repository: blake-lucas/qemu-ios
+          repository: Happy16582/qemu-ios
           ref: ${{ needs.setup.outputs.engine }}
           path: release-${{ env.VER }}/engine
       - name: Host tools
@@ -215,7 +215,7 @@ jobs:
           path: release-${{ env.VER }}/app
       - uses: actions/checkout@v5
         with:
-          repository: blake-lucas/qemu-ios
+          repository: Happy16582/qemu-ios
           ref: ${{ needs.setup.outputs.engine }}
           path: release-${{ env.VER }}/engine
       - uses: actions/setup-java@v5
@@ -376,7 +376,7 @@ jobs:
           path: release-${{ env.VER }}/app
       - uses: actions/checkout@v5
         with:
-          repository: blake-lucas/qemu-ios
+          repository: Happy16582/qemu-ios
           ref: ${{ needs.setup.outputs.engine }}
           path: release-${{ env.VER }}/engine
       - name: Homebrew and Rust

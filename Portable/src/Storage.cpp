@@ -298,7 +298,7 @@ struct BootRoute {
 static BootRoute boot_route(const std::string &board, const Json &lock) {
     static const std::map<std::string, std::pair<BootFamily, bool>> boards = {
         {"n45ap", {BootFamily::S5L8900, false}}, {"m68ap", {BootFamily::S5L8900, false}},
-        {"n72ap", {BootFamily::S5L8720, false}}, {"n18ap", {BootFamily::A4, false}},
+        {"n82ap", {BootFamily::S5L8900, false}}, {"n72ap", {BootFamily::S5L8720, false}}, {"n18ap", {BootFamily::A4, false}},
         {"n88ap", {BootFamily::A4, true}},       {"k48ap", {BootFamily::A4, false}},
         {"n81ap", {BootFamily::A4, false}},      {"n90ap", {BootFamily::A4, true}},
         {"n42ap", {BootFamily::A4, true}}};

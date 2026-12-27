@@ -143,10 +143,11 @@ internal enum class Bootrom(val label: String, val sha256: String, private val l
     }
 
     companion object {
-        /** The ROM [board] starts from, or null when it starts from its prepared files. */
+        /** The ROM [board] starts from, or null when it starts from its prepared files. The iPhone 3G runs on the
+         * iPhone-2G's machine (the same S5L8900), whose boot enters iBoot directly, so it takes the 8900's dump. */
         fun forBoard(board: String) = when (board) {
             "n72ap" -> S5L8720
-            "n45ap", "m68ap" -> S5L8900
+            "n45ap", "m68ap", "n82ap" -> S5L8900
             else -> null
         }
     }
