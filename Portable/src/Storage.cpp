@@ -23,6 +23,7 @@
 #include <zlib.h>
 #ifdef __APPLE__
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/clonefile.h>
 #endif
 namespace lt {
@@ -1956,6 +1957,10 @@ ling_status ling_device_boot_argv(ling_device *d, const ling_boot_config *c, int
         d->args.insert(d->args.end(),
                        {"-display", "none", "-no-shutdown", "-audio", "driver=none", "-serial",
                         c->serial_path && *c->serial_path ? std::string("file:") + c->serial_path : "null"});
+        // Bring-up aid for a board whose guest is silent: qemu's gdbserver, off unless asked for.
+        if (const char *gdb = getenv("LINGTOUCH_GDB"); gdb && *gdb) {
+            d->args.insert(d->args.end(), {"-gdb", gdb});
+        }
         d->argv.clear();
         for (const auto &s : d->args)
             d->argv.push_back(s.c_str());
