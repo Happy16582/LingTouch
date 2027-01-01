@@ -491,13 +491,10 @@ impl Board for N45Board {
         let mut owners: Vec<(u32, String)> = vec![(0, self.kc_path.clone()), (0, LOCKDOWND.into())];
         let mut ed = Editor::open(&volume)?;
         ed.now = c.now;
-        // 1.x has one partition, so the root also serves as /private/var: it is mounted read-write. 2.0+ keeps the
-        // metadata the IPSW ships (two partitions), which this bake leaves alone.
-        if self.major < 2 {
-            ed.write(system_edits::FSTAB, FSTAB_RW.as_bytes().to_vec(), None)?;
-        } else {
-            self.derived.insert("fstab".into(), json!("the IPSW's own (two partitions)"));
-        }
+        // One partition, so the root also serves as /private/var: it is mounted read-write, as n72's 3.x/4.x boots
+        // do (the same single-partition fstab). The stock 2.0+ fstab would mount the root read-only and a data
+        // partition this store does not carry.
+        ed.write(system_edits::FSTAB, FSTAB_RW.as_bytes().to_vec(), None)?;
         if let Some((dir, _)) = self.kc_path.rsplit_once('/') {
             ed.mkdirs(dir)?;
         }
